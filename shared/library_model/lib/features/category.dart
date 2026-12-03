@@ -32,12 +32,19 @@ abstract final class CategoryProperties {
     lines: 3,
     maxLength: 500,
   );
+
+  static final isActive = Property.yesNo(
+    'is_active',
+    title: 'Active',
+    defaultsTo: const DefaultValue(true),
+  );
 }
 
 final categoryEntity = Entity(
   name: 'category',
   title: 'Category',
   nature: EntityNature.category,
+  history: const History.versions(),
   db: const EntityDb(tableName: 'category_master'),
   ui: const EntityUI(display: RecordDisplay(title: 'category_name')),
   uniqueKeys: [
@@ -52,6 +59,7 @@ final categoryEntity = Entity(
         CategoryProperties.code,
         CategoryProperties.name,
         CategoryProperties.description,
+        CategoryProperties.isActive,
       ],
     ),
   ],

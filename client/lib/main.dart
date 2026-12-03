@@ -15,7 +15,10 @@ import 'package:vyuh_cdx_ui/vyuh_cdx_ui.dart' as cdx;
 import 'package:vyuh_core/vyuh_core.dart' as vc;
 import 'package:vyuh_property_ui/vyuh_property_ui.dart' show PropertyEditor;
 
+import 'library_actions.dart';
 import 'library_api.dart' show TokenClient;
+import 'screenshot_picker.dart';
+import 'workflow_workspace.dart';
 
 const apiBase = String.fromEnvironment(
   'API_BASE_URL',
@@ -26,17 +29,43 @@ const apiToken = String.fromEnvironment('API_TOKEN');
 // Must match devActor / devTenant / devGrants in server/lib/auth.dart.
 const devActor = '22222222-2222-4222-8222-222222222222';
 const devTenant = '11111111-1111-4111-8111-111111111111';
-const devGrants = [
+const devGrants = <String>[
   'category.category.create',
   'category.category.read',
+  'category.category.update',
+  'category.category.delete',
   'books.book.create',
   'books.book.read',
+  'books.book.update',
+  'books.book.delete',
+  'books.book_copy.create',
+  'books.book_copy.read',
+  'books.book_copy.update',
+  'books.book_copy.delete',
   'locations.section.create',
   'locations.section.read',
+  'locations.section.update',
+  'locations.section.delete',
   'locations.rack.create',
   'locations.rack.read',
+  'locations.rack.update',
+  'locations.rack.delete',
   'members.member.create',
   'members.member.read',
+  'members.member.update',
+  'members.member.delete',
+  'circulation.loan.create',
+  'circulation.loan.read',
+  'circulation.loan.update',
+  'circulation.loan.delete',
+  'circulation.reservation.create',
+  'circulation.reservation.read',
+  'circulation.reservation.update',
+  'circulation.reservation.delete',
+  'circulation.fine.create',
+  'circulation.fine.read',
+  'circulation.fine.update',
+  'circulation.fine.delete',
 ];
 
 /// A ready-made "signed in" session built from the dev token, so the app
@@ -104,6 +133,7 @@ const _pastOrTodayDateVariant = VariantId('past_or_today_date');
 const _validateTillDateVariant = VariantId('validate_till_date');
 const _digitsOnlyPhoneVariant = VariantId('digits_only_phone');
 const _lettersOnlyNameVariant = VariantId('letters_only_name');
+const _transactionScreenshotVariant = VariantId('transaction_screenshot');
 
 final _digitsOnlyPattern = RegExp(r'^[0-9]*$');
 final _lettersOnlyPattern = RegExp(r"^[A-Za-z .'-]*$");
@@ -244,6 +274,9 @@ class _FilteredTextFieldState extends State<_FilteredTextField> {
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  BlueprintErrorCatalog.instance.addAll(const [
+    LibraryRules.policyBlockedError,
+  ]);
   final base = Uri.parse(apiBase);
 
   // 1. The session: start already signed in with the dev token.
@@ -276,6 +309,18 @@ Future<void> main() async {
           BlueprintClientDescriptor(
             blueprints: [libraryBlueprint],
             hostUIBindings: HostUIBindings(
+              customRoutes: {
+                'library.workflow': (context) =>
+                    LibraryWorkflowWorkspace(bindingContext: context),
+              },
+              listActions: LibraryActions.buildListActions(
+                () => LibraryRules.dateOnly(DateTime.now().toUtc()),
+              ),
+              recordSummaryLines: [
+                LibraryActions.buildRecordQuickActionsBar(
+                  () => LibraryRules.dateOnly(DateTime.now().toUtc()),
+                ),
+              ],
               fieldProperties: {
                 'members.member.joined_on': MemberProperties.joinedOn.also(
                   shownAs: _pastOrTodayDateVariant,
@@ -291,9 +336,55 @@ Future<void> main() async {
                 'books.book.author': BookProperties.author.also(
                   shownAs: _lettersOnlyNameVariant,
                 ),
+                'books.book_copy.acquired_on': BookCopyProperties.acquiredOn
+                    .also(shownAs: _pastOrTodayDateVariant),
+                'circulation.loan.issued_on': LoanProperties.issuedOn.also(
+                  shownAs: _pastOrTodayDateVariant,
+                ),
+                'circulation.reservation.reserved_on': ReservationProperties
+                    .reservedOn
+                    .also(shownAs: _pastOrTodayDateVariant),
+                'circulation.fine.assessed_on': FineProperties.assessedOn.also(
+                  shownAs: _pastOrTodayDateVariant,
+                ),
+                'circulation.fine.transaction_screenshot':
+                    FineProperties.transactionScreenshot.also(
+                      shownAs: _transactionScreenshotVariant,
+                    ),
               },
               fieldEditors: BlueprintFieldEditors(
                 byVariant: {
+                  _transactionScreenshotVariant:
+                      PropertyEditor<BlueprintFieldContext>(
+                        edit: (context, field) {
+                          final mode = field.render.row?['payment_mode']
+                              ?.toString();
+                          if (mode != 'online') {
+                            return const Padding(
+                              padding: EdgeInsets.only(bottom: 12),
+                              child: Text(
+                                'Offline mode uses the Payment Record textbox above. Switch Record Pay to Online to upload a transaction screenshot.',
+                              ),
+                            );
+                          }
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: TransactionScreenshotField(
+                              value: field.value?.toString(),
+                              enabled: field.render.fieldEnabled,
+                              requiredField: true,
+                              onChanged: (picked) => field.render.onFieldChanged
+                                  ?.call(picked.dataUrl ?? ''),
+                            ),
+                          );
+                        },
+                        format: (view) {
+                          final raw = view.value?.toString();
+                          final bytes = decodeScreenshotBytes(raw);
+                          if (bytes == null || bytes.isEmpty) return '-';
+                          return 'Screenshot (${(bytes.lengthInBytes / 1024).ceil()} KB)';
+                        },
+                      ),
                   _pastOrTodayDateVariant:
                       PropertyEditor<BlueprintFieldContext>(
                         edit: (context, field) => _datePickerEditor(

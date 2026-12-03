@@ -27,7 +27,7 @@ abstract final class MemberProperties {
     checks: const [
       MustMatch(
         r"^[A-Za-z][A-Za-z .'-]*$",
-        message: 'Name must contain letters only',
+        message: 'Enter member name',
       ),
     ],
   );
@@ -96,6 +96,7 @@ final memberEntity = Entity(
   name: 'member',
   title: 'Member',
   nature: EntityNature.thing,
+  history: const History.versions(),
   db: const EntityDb(tableName: 'member_master'),
   ui: const EntityUI(display: RecordDisplay(title: 'member_name')),
   uniqueKeys: [
