@@ -16,6 +16,10 @@ set -a; source .env; set +a
 psql_in() { docker exec -i "$DB_CONTAINER" psql -U "$DB_USER" "$@"; }
 
 ensure_database() {
+  # supautils expects the supabase_admin role when creating privileged extensions (e.g. pgcrypto).
+  if [[ "$(psql_in -d postgres -tAc "SELECT 1 FROM pg_roles WHERE rolname='supabase_admin'")" != "1" ]]; then
+    psql_in -d postgres -c "CREATE ROLE supabase_admin WITH SUPERUSER CREATEDB CREATEROLE REPLICATION BYPASSRLS LOGIN;"
+  fi
   # The Supabase image may skip POSTGRES_DB, so create it when missing.
   if [[ "$(psql_in -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname='$DB_NAME'")" != "1" ]]; then
     docker exec "$DB_CONTAINER" createdb -U "$DB_USER" "$DB_NAME"
@@ -35,7 +39,7 @@ case "${1:-}" in
     read -r -p "Delete ALL data in $DB_NAME (volume $DB_VOLUME)? [y/N] " answer
     [[ "$answer" == [yY] ]] || { echo "Cancelled."; exit 1; }
     docker compose down -v
-    "$0" up
+    "$root/tools/db" up
     ;;
   *)
     echo "Usage: ./tools/db up|down|status|shell|reset" >&2

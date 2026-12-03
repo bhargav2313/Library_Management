@@ -39,6 +39,7 @@ final sectionEntity = Entity(
   name: 'section',
   title: 'Section',
   nature: EntityNature.place,
+  history: const History.versions(),
   db: const EntityDb(tableName: 'section_master'),
   ui: const EntityUI(display: RecordDisplay(title: 'section_name')),
   uniqueKeys: [
@@ -99,7 +100,7 @@ abstract final class RackProperties {
     title: 'Capacity',
     required: true,
     atLeast: 1,
-    atMost: 1000,
+    atMost: 500,
   );
 }
 
@@ -107,6 +108,7 @@ final rackEntity = Entity(
   name: 'rack',
   title: 'Rack',
   nature: EntityNature.place,
+  history: const History.versions(),
   db: const EntityDb(tableName: 'rack_master'),
   ui: const EntityUI(display: RecordDisplay(title: 'rack_name')),
   uniqueKeys: [

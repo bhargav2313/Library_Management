@@ -1,15 +1,21 @@
 import 'dart:io';
 
+import 'package:postgres/postgres.dart';
 import 'package:vyuh_blueprint_server/vyuh_blueprint_server.dart';
 import 'package:vyuh_server/vyuh_server.dart';
 import 'package:vyuh_server_plugin_postgres/vyuh_server_plugin_postgres.dart';
 
 import 'auth.dart';
 import 'config.dart';
+import 'rules_guard.dart';
 import 'schema.dart';
 
 Future<void> serve(LocalConfig config) async {
   final connection = await config.connect();
+  final guardPool = Pool.withEndpoints(
+    [config.endpoint],
+    settings: PoolSettings(maxConnectionCount: 4, sslMode: SslMode.disable),
+  );
 
   final server = await VyuhServer.bootstrap(
     name: 'library',
@@ -43,9 +49,13 @@ Future<void> serve(LocalConfig config) async {
       ),
       GlobalMiddleware.errorHandler(),
       GlobalMiddleware.auth(),
+      libraryRulesGuard(guardPool),
       GlobalMiddleware.requestLogger(),
     ],
-    onShutdown: () async => connection.close(),
+    onShutdown: () async {
+      await guardPool.close();
+      await connection.close();
+    },
   );
   stdout.writeln('Library API: http://localhost:${LocalConfig.apiPort}/api/');
 }

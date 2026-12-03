@@ -9,17 +9,43 @@ const devTenant = '11111111-1111-4111-8111-111111111111';
 const devActor = '22222222-2222-4222-8222-222222222222';
 
 // Grant names are <module>.<entity>.<action>
-const devGrants = {
+const devGrants = <String>{
   'category.category.create',
   'category.category.read',
+  'category.category.update',
+  'category.category.delete',
   'books.book.create',
   'books.book.read',
+  'books.book.update',
+  'books.book.delete',
+  'books.book_copy.create',
+  'books.book_copy.read',
+  'books.book_copy.update',
+  'books.book_copy.delete',
   'locations.section.create',
   'locations.section.read',
+  'locations.section.update',
+  'locations.section.delete',
   'locations.rack.create',
   'locations.rack.read',
+  'locations.rack.update',
+  'locations.rack.delete',
   'members.member.create',
   'members.member.read',
+  'members.member.update',
+  'members.member.delete',
+  'circulation.loan.create',
+  'circulation.loan.read',
+  'circulation.loan.update',
+  'circulation.loan.delete',
+  'circulation.reservation.create',
+  'circulation.reservation.read',
+  'circulation.reservation.update',
+  'circulation.reservation.delete',
+  'circulation.fine.create',
+  'circulation.fine.read',
+  'circulation.fine.update',
+  'circulation.fine.delete',
 };
 
 /// Who the developer is. The Blueprint UI asks for this at start-up.
