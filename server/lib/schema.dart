@@ -51,6 +51,16 @@ Future<void> installSchema(LocalConfig config) async {
       .join('\n\n');
   final connection = await config.connect();
   try {
+    // supautils on Supabase Postgres images expects role "supabase_admin"
+    // when creating privileged extensions such as pgcrypto.
+    await connection.execute(r'''
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'supabase_admin') THEN
+    CREATE ROLE supabase_admin WITH SUPERUSER CREATEDB CREATEROLE REPLICATION BYPASSRLS LOGIN;
+  END IF;
+END $$;
+''');
     final outcome = await applyPostgresBlueprintMigration(
       connection,
       blueprint: 'library',
